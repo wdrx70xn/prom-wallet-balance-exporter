@@ -50,6 +50,7 @@ class walletExporter {
 	} = {}) {
 		this.expressApp = expressApp
 		this.logger = logger
+        logger.info(`Log Lever set at ${logger.level}`)
 
 		if (!httpServer) {
 			const httpServerOptions = {

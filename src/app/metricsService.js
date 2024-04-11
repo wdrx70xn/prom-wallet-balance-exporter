@@ -67,7 +67,7 @@ class MetricsService {
             switch (wallet.chain) {
                 case 'polygon':
                     this.polygonChainBalance(wallet.address).then((wallet_balance) => {
-                        this.logger.info(`Setting wallet ballance for ${wallet.name} value at ${wallet_balance}`)
+                        this.logger.info(`Setting Polygon wallet ballance for ${wallet.name} value at ${wallet_balance}`)
                         result(wallet_balance)
                     }).catch((err) => {
                         this.logger.error(err);
@@ -77,7 +77,7 @@ class MetricsService {
 
                 case 'ethereum':
                     this.ethereumChainBalance(wallet.address).then((wallet_balance) => {
-                        this.logger.info(`Setting wallet ballance for ${wallet.name} value at ${wallet_balance}`)
+                        this.logger.info(`Setting Ethereum wallet ballance for ${wallet.name} value at ${wallet_balance}`)
                         result(wallet_balance)
                     }).catch((err) => {
                         this.logger.error(err);
@@ -87,7 +87,7 @@ class MetricsService {
 
                 case 'gnosis':
                     this.gnosisChainBalance(wallet.address).then((wallet_balance) => {
-                        this.logger.info(`Setting wallet ballance for ${wallet.name} value at ${wallet_balance}`)
+                        this.logger.info(`Setting Gnosis wallet ballance for ${wallet.name} value at ${wallet_balance}`)
                         result(wallet_balance)
                     }).catch((err) => {
                         this.logger.error(err);
@@ -97,7 +97,7 @@ class MetricsService {
 
                 case 'paymaster':
                     this.getPaymasterBalance(wallet.address).then((wallet_balance) => {
-                        this.logger.info(`Setting wallet ballance for ${wallet.name} value at ${wallet_balance}`)
+                        this.logger.info(`Setting Paymaster wallet ballance for ${wallet.name} value at ${wallet_balance}`)
                         result(wallet_balance)
                     }).catch((err) => {
                         this.logger.error(err);
@@ -155,24 +155,52 @@ class MetricsService {
     }
 
     async gnosisChainBalance(address) {
-        const requestUrl = url.parse(url.format({
-            protocol: 'https',
-            hostname: 'api.gnosisscan.io',
-            pathname: '/api',
-            query: {
-                "module": "account",
-                "action": "balance",
-                "address": address,
-                "apiKey": this.chains.gnosis.APIKey
-            }
-        }));
+        let data = JSON.stringify({
+            "jsonrpc": "2.0",
+            "method": "eth_getBalance",
+            "params": [
+                address,
+                "latest"
+            ],
+            "id": 1
+        });
+        let config = {
+            method: 'post',
+            maxBodyLength: Infinity,
+            url: 'https://rpc.gnosischain.com',
+            headers: {
+                'accept': 'application/json',
+                'Content-Type': 'application/json'
+            },
+            data: data
+        };
         try {
-            const response = await axios.get(requestUrl.href);
-            this.logger.debug(response);
+            const response = await axios.request(config)
+            this.logger.debug(response.data);
             return parseInt(response.data.result) / Math.pow(10, this.chains.gnosis.decimal_point)
         } catch (error) {
-            this.logger.error(error.response.body);
+            this.logger.error(error);  
         }
+
+
+        // const requestUrl = url.parse(url.format({
+        //     protocol: 'https',
+        //     hostname: 'api.gnosisscan.io',
+        //     pathname: '/api',
+        //     query: {
+        //         "module": "account",
+        //         "action": "balance",
+        //         "address": address,
+        //         "apiKey": this.chains.gnosis.APIKey
+        //     }
+        // }));
+        // try {
+        //     const response = await axios.get(requestUrl.href);
+        //     this.logger.debug(response);
+        //     return parseInt(response.data.result) / Math.pow(10, this.chains.gnosis.decimal_point)
+        // } catch (error) {
+        //     this.logger.error(error.response.body);
+        // }
     }
 
     async getPaymasterBalance(address) {
@@ -181,6 +209,7 @@ class MetricsService {
             let contract = new web3.eth.Contract(JSON.parse(this.chains.paymaster.ABI), address)
             let getRelayHubDeposit = contract.methods.getRelayHubDeposit();
             let balance = await getRelayHubDeposit.call()
+            this.logger.debug(balance);
             return parseInt(balance) / Math.pow(10, 18)
         } catch (error) {
             this.logger.error(error);
